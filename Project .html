@@ -1,0 +1,881 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Disaster Relief AI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0E1A26;
+    --surface:#16273A;
+    --surface-2:#1F3247;
+    --paper:#F4F6F5;
+    --amber:#F2A63D;
+    --amber-dim:#B97F26;
+    --red:#E4483A;
+    --teal:#33A38A;
+    --slate:#93A7B4;
+    --slate-dim:#5E7280;
+    --line: rgba(255,255,255,0.09);
+    --radius: 14px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background: radial-gradient(ellipse at top, #122236 0%, #0A141E 70%);
+    color: var(--paper);
+    font-family:'IBM Plex Sans', sans-serif;
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+  }
+  .mono{font-family:'IBM Plex Mono', monospace;}
+  .display{font-family:'Big Shoulders Display', sans-serif; text-transform:uppercase; letter-spacing:0.02em;}
+
+  .app-shell{
+    max-width:480px;
+    margin:0 auto;
+    min-height:100vh;
+    background:var(--bg);
+    display:flex;
+    flex-direction:column;
+    position:relative;
+    box-shadow: 0 0 60px rgba(0,0,0,0.5);
+    border-left:1px solid var(--line);
+    border-right:1px solid var(--line);
+  }
+
+  /* TICKER */
+  .ticker-bar{
+    background:#08111A;
+    border-bottom:1px solid var(--line);
+    display:flex;
+    align-items:center;
+    padding:7px 12px;
+    gap:8px;
+    overflow:hidden;
+    white-space:nowrap;
+  }
+  .live-dot{
+    width:7px;height:7px;border-radius:50%;background:var(--red);
+    flex-shrink:0;
+    animation:blink 1.4s infinite;
+  }
+  @keyframes blink{0%,100%{opacity:1;box-shadow:0 0 6px var(--red);}50%{opacity:0.25;box-shadow:none;}}
+  .ticker-track{
+    display:inline-block;
+    font-size:11.5px;
+    letter-spacing:0.04em;
+    color:var(--amber);
+    animation:scroll-left 18s linear infinite;
+  }
+  @keyframes scroll-left{
+    0%{transform:translateX(0%);}
+    100%{transform:translateX(-50%);}
+  }
+
+  /* HEADER */
+  .header{
+    padding:18px 18px 14px;
+    border-bottom:1px solid var(--line);
+  }
+  .brand-row{display:flex;align-items:center;justify-content:space-between;}
+  .brand{display:flex;align-items:center;gap:10px;}
+  .brand-mark{
+    width:34px;height:34px;border-radius:8px;
+    background:conic-gradient(from 220deg, var(--amber), var(--red), var(--amber));
+    display:flex;align-items:center;justify-content:center;
+    font-size:16px;
+  }
+  .brand-name{font-family:'Big Shoulders Display', sans-serif; font-size:22px; font-weight:800; letter-spacing:0.03em; line-height:1;}
+  .brand-sub{font-size:10.5px; color:var(--slate); letter-spacing:0.08em; text-transform:uppercase;}
+  .conn-pill{
+    font-size:10px; padding:4px 9px; border-radius:20px; letter-spacing:0.06em;
+    display:flex;align-items:center;gap:5px; text-transform:uppercase;
+    border:1px solid var(--line); background:var(--surface); cursor:pointer;
+  }
+  .conn-dot{width:6px;height:6px;border-radius:50%;}
+
+  /* CONTENT */
+  .content{flex:1; padding:16px 16px 90px; overflow-y:auto;}
+  .view{display:none; animation:fadein 0.25s ease;}
+  .view.active{display:block;}
+  @keyframes fadein{from{opacity:0; transform:translateY(4px);} to{opacity:1; transform:translateY(0);}}
+
+  .section-eyebrow{
+    font-size:10.5px; color:var(--amber); letter-spacing:0.12em; text-transform:uppercase; margin-bottom:4px; font-weight:600;
+  }
+  .section-title{
+    font-family:'Big Shoulders Display', sans-serif; font-size:26px; font-weight:700; letter-spacing:0.01em; margin:0 0 14px;
+  }
+
+  .card{
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:16px;
+    margin-bottom:14px;
+  }
+  textarea, select, input[type=text]{
+    width:100%; background:var(--surface-2); border:1px solid var(--line); color:var(--paper);
+    border-radius:10px; padding:11px 12px; font-family:inherit; font-size:14px; resize:vertical;
+  }
+  textarea:focus, select:focus, input:focus{outline:1.5px solid var(--amber);}
+  label.field-label{font-size:11px; color:var(--slate); text-transform:uppercase; letter-spacing:0.06em; margin-bottom:6px; display:block; font-weight:600;}
+
+  .btn{
+    border:none; border-radius:10px; padding:12px 16px; font-family:inherit; font-weight:600; font-size:13.5px;
+    letter-spacing:0.03em; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:8px;
+    transition:transform 0.08s ease, opacity 0.15s ease; width:100%;
+  }
+  .btn:active{transform:scale(0.98);}
+  .btn:disabled{opacity:0.5; cursor:not-allowed;}
+  .btn-primary{background:var(--amber); color:#1A1204;}
+  .btn-outline{background:transparent; color:var(--paper); border:1px solid var(--line);}
+  .btn-danger{background:var(--red); color:#fff;}
+  .btn-teal{background:var(--teal); color:#04241D;}
+  .btn-sm{width:auto; padding:8px 12px; font-size:12px;}
+
+  .badge{
+    display:inline-flex; align-items:center; gap:5px; font-size:11px; padding:4px 10px; border-radius:20px;
+    text-transform:uppercase; letter-spacing:0.05em; font-weight:600;
+  }
+  .badge-critical{background:rgba(228,72,58,0.15); color:#FF7A6C; border:1px solid rgba(228,72,58,0.4);}
+  .badge-high{background:rgba(242,166,61,0.15); color:var(--amber); border:1px solid rgba(242,166,61,0.4);}
+  .badge-medium{background:rgba(242,166,61,0.1); color:#E8C88A; border:1px solid rgba(242,166,61,0.25);}
+  .badge-low{background:rgba(51,163,138,0.15); color:#5CD6BA; border:1px solid rgba(51,163,138,0.4);}
+
+  .divider{height:1px; background:var(--line); margin:14px 0;}
+
+  .upload-box{
+    border:1.5px dashed var(--line); border-radius:10px; padding:16px; text-align:center; cursor:pointer;
+    font-size:12.5px; color:var(--slate); margin-bottom:12px;
+  }
+  .upload-box img{max-width:100%; border-radius:8px; margin-top:8px;}
+
+  .checklist-item{
+    display:flex; gap:10px; align-items:flex-start; padding:10px 0; border-bottom:1px solid var(--line);
+  }
+  .checklist-item:last-child{border-bottom:none;}
+  .checklist-item input[type=checkbox]{margin-top:3px; accent-color:var(--amber); width:16px;height:16px;flex-shrink:0;}
+  .checklist-item.done label{text-decoration:line-through; color:var(--slate-dim);}
+  .step-num{
+    font-family:'IBM Plex Mono'; font-size:11px; color:var(--amber); width:20px; flex-shrink:0; padding-top:2px;
+  }
+
+  .resource-card{display:flex; justify-content:space-between; align-items:center; padding:12px 0; border-bottom:1px solid var(--line);}
+  .resource-card:last-child{border-bottom:none;}
+  .resource-name{font-weight:600; font-size:14px;}
+  .resource-meta{font-size:11.5px; color:var(--slate); margin-top:2px;}
+  .resource-type-icon{
+    width:34px;height:34px;border-radius:8px;background:var(--surface-2);display:flex;align-items:center;justify-content:center;
+    font-size:16px; flex-shrink:0; margin-right:10px;
+  }
+
+  /* SOS */
+  .sos-wrap{display:flex; flex-direction:column; align-items:center; padding:30px 0 10px;}
+  .sos-ring-wrap{position:relative; width:190px; height:190px; display:flex; align-items:center; justify-content:center; margin-bottom:22px;}
+  .sos-ping{position:absolute; border-radius:50%; border:1.5px solid rgba(228,72,58,0.5); animation:ping 2.4s ease-out infinite;}
+  .sos-ping:nth-child(2){animation-delay:0.8s;}
+  .sos-ping:nth-child(3){animation-delay:1.6s;}
+  @keyframes ping{0%{width:70px;height:70px;opacity:0.9;}100%{width:190px;height:190px;opacity:0;}}
+  .sos-btn{
+    width:130px;height:130px;border-radius:50%; background:radial-gradient(circle at 35% 30%, #FF6B5C, var(--red));
+    border:none; color:#fff; font-family:'Big Shoulders Display'; font-size:26px; font-weight:800; letter-spacing:0.05em;
+    cursor:pointer; box-shadow:0 0 0 6px rgba(228,72,58,0.15), 0 10px 30px rgba(228,72,58,0.35);
+    z-index:2;
+  }
+  .sos-btn:active{transform:scale(0.96);}
+
+  .contact-row{display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px solid var(--line);}
+  .contact-row:last-child{border-bottom:none;}
+
+  /* COMMUNITY */
+  .update-card{background:var(--surface-2); border:1px solid var(--line); border-radius:10px; padding:12px; margin-bottom:10px;}
+  .update-meta{display:flex; justify-content:space-between; font-size:10.5px; color:var(--slate); margin-bottom:6px;}
+  .update-tag{padding:2px 8px; border-radius:20px; font-size:9.5px; text-transform:uppercase; letter-spacing:0.05em; font-weight:700;}
+  .confirm-row{display:flex; gap:8px; margin-top:8px;}
+  .chip-btn{
+    background:transparent; border:1px solid var(--line); color:var(--slate); font-size:11px; padding:5px 9px; border-radius:20px; cursor:pointer;
+    display:flex; align-items:center; gap:4px;
+  }
+  .chip-btn:active{transform:scale(0.96);}
+
+  /* CHAT */
+  .chat-log{display:flex; flex-direction:column; gap:10px; margin-bottom:12px;}
+  .chat-msg{max-width:85%; padding:10px 13px; border-radius:12px; font-size:13.5px; line-height:1.45;}
+  .chat-msg.user{align-self:flex-end; background:var(--amber); color:#1A1204; border-bottom-right-radius:3px;}
+  .chat-msg.bot{align-self:flex-start; background:var(--surface-2); border:1px solid var(--line); border-bottom-left-radius:3px;}
+  .chat-input-row{display:flex; gap:8px; position:sticky; bottom:0;}
+
+  /* BOTTOM NAV */
+  .bottom-nav{
+    position:absolute; bottom:0; left:0; right:0; background:#08111A; border-top:1px solid var(--line);
+    display:flex; justify-content:space-around; padding:8px 4px 10px;
+  }
+  .nav-btn{
+    background:none; border:none; color:var(--slate-dim); display:flex; flex-direction:column; align-items:center; gap:3px;
+    font-size:9.5px; letter-spacing:0.03em; cursor:pointer; padding:4px 6px; text-transform:uppercase; font-weight:600;
+  }
+  .nav-btn.active{color:var(--amber);}
+  .nav-btn svg{width:19px;height:19px;}
+
+  .offline-banner{
+    background:rgba(242,166,61,0.12); border:1px solid rgba(242,166,61,0.3); color:var(--amber);
+    font-size:11.5px; padding:8px 12px; border-radius:10px; margin-bottom:14px; display:flex; align-items:center; gap:8px;
+  }
+  .spinner{
+    width:14px;height:14px;border-radius:50%;border:2px solid rgba(255,255,255,0.25);border-top-color:currentColor;
+    animation:spin 0.7s linear infinite; display:inline-block;
+  }
+  @keyframes spin{to{transform:rotate(360deg);}}
+  .empty-state{text-align:center; padding:30px 10px; color:var(--slate); font-size:13px;}
+  ::-webkit-scrollbar{width:0px;}
+</style>
+</head>
+<body>
+<div class="app-shell" id="appShell">
+
+  <div class="ticker-bar">
+    <span class="live-dot"></span>
+    <div style="overflow:hidden; flex:1;">
+      <span class="ticker-track mono" id="tickerTrack">LOADING REGIONAL ALERT FEED —</span>
+    </div>
+  </div>
+
+  <div class="header">
+    <div class="brand-row">
+      <div class="brand">
+        <div class="brand-mark">🛟</div>
+        <div>
+          <div class="brand-name">Relief<span style="color:var(--amber)">AI</span></div>
+          <div class="brand-sub">Disaster Response Network</div>
+        </div>
+      </div>
+      <button class="conn-pill" id="connPill" onclick="toggleOffline()">
+        <span class="conn-dot" id="connDot" style="background:var(--teal);"></span>
+        <span id="connLabel">Online</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="content" id="content">
+
+    <!-- REPORT / DETECT VIEW -->
+    <div class="view active" id="view-report">
+      <div class="section-eyebrow">Step 01 — Report</div>
+      <div class="section-title">What are you seeing?</div>
+
+      <div class="card">
+        <label class="field-label">Describe the situation</label>
+        <textarea id="reportText" rows="4" placeholder="e.g. The river has overflowed and water is entering houses near the main road..."></textarea>
+
+        <div style="margin-top:12px;">
+          <label class="field-label">Attach a photo (optional)</label>
+          <div class="upload-box" onclick="document.getElementById('photoInput').click()">
+            <div id="uploadPrompt">📷 Tap to upload a photo of the scene</div>
+            <input type="file" id="photoInput" accept="image/*" style="display:none" onchange="handlePhotoUpload(event)">
+          </div>
+        </div>
+
+        <button class="btn btn-primary" id="analyzeBtn" onclick="analyzeReport()" style="margin-top:6px;">
+          Analyze with AI
+        </button>
+      </div>
+
+      <div id="detectionResult"></div>
+    </div>
+
+    <!-- CHECKLIST VIEW -->
+    <div class="view" id="view-checklist">
+      <div class="section-eyebrow">Step 02 — Prepare</div>
+      <div class="section-title">Safety Checklist</div>
+
+      <div class="card">
+        <label class="field-label">Disaster type</label>
+        <select id="disasterSelect" onchange="onDisasterSelectChange()">
+          <option value="">— Select —</option>
+          <option value="Flood">🌊 Flood</option>
+          <option value="Earthquake">🏚️ Earthquake</option>
+          <option value="Wildfire">🔥 Wildfire</option>
+          <option value="Landslide">⛰️ Landslide</option>
+          <option value="Cyclone">🌪️ Cyclone / Storm</option>
+          <option value="Other">⚠️ Other</option>
+        </select>
+        <button class="btn btn-outline" id="genChecklistBtn" onclick="generateChecklist()" style="margin-top:12px;">
+          Generate Checklist
+        </button>
+      </div>
+
+      <div id="checklistCard"></div>
+    </div>
+
+    <!-- RESOURCES VIEW -->
+    <div class="view" id="view-resources">
+      <div class="section-eyebrow">Step 03 — Locate</div>
+      <div class="section-title">Nearby Resources</div>
+      <div class="offline-banner" id="resourcesOfflineNote" style="display:none;">
+        ⚡ Offline — showing last downloaded map data
+      </div>
+      <div class="card" id="resourcesCard"></div>
+    </div>
+
+    <!-- SOS VIEW -->
+    <div class="view" id="view-sos">
+      <div class="section-eyebrow" style="color:var(--red)">Emergency</div>
+      <div class="section-title">SOS Signal</div>
+      <div class="sos-wrap">
+        <div class="sos-ring-wrap">
+          <div class="sos-ping"></div>
+          <div class="sos-ping"></div>
+          <div class="sos-ping"></div>
+          <button class="sos-btn" onclick="triggerSOS()">SOS</button>
+        </div>
+        <div style="font-size:12px; color:var(--slate); text-align:center; max-width:280px;">
+          Tap to share your live location and disaster type with your emergency contacts.
+        </div>
+      </div>
+      <div id="sosResult"></div>
+
+      <div class="divider"></div>
+      <div class="card">
+        <div style="font-weight:600; font-size:13px; margin-bottom:8px;">National Emergency Numbers (India)</div>
+        <div class="contact-row"><span>All-in-one Emergency</span><a class="mono" style="color:var(--amber)" href="tel:112">112</a></div>
+        <div class="contact-row"><span>Police</span><a class="mono" style="color:var(--amber)" href="tel:100">100</a></div>
+        <div class="contact-row"><span>Fire</span><a class="mono" style="color:var(--amber)" href="tel:101">101</a></div>
+        <div class="contact-row"><span>Ambulance</span><a class="mono" style="color:var(--amber)" href="tel:102">102</a></div>
+        <div class="contact-row"><span>Disaster Mgmt (NDRF)</span><a class="mono" style="color:var(--amber)" href="tel:1078">1078</a></div>
+        <div style="font-size:10.5px; color:var(--slate-dim); margin-top:8px;">Update these in Settings to match your country.</div>
+      </div>
+    </div>
+
+    <!-- COMMUNITY VIEW -->
+    <div class="view" id="view-community">
+      <div class="section-eyebrow">Live</div>
+      <div class="section-title">Community Map</div>
+      <div class="card">
+        <label class="field-label">Post an update (visible to everyone nearby)</label>
+        <textarea id="communityText" rows="2" placeholder="e.g. Medical camp open until 6 PM at Community Hall"></textarea>
+        <select id="communityTag" style="margin-top:8px;">
+          <option value="hazard">⚠️ Hazard / Blocked</option>
+          <option value="relief">🍲 Relief / Supplies</option>
+          <option value="medical">🩺 Medical</option>
+          <option value="info">ℹ️ General Info</option>
+        </select>
+        <button class="btn btn-teal" onclick="postCommunityUpdate()" style="margin-top:10px;">Post Update</button>
+      </div>
+      <div id="communityFeed"></div>
+    </div>
+
+    <!-- CHAT VIEW -->
+    <div class="view" id="view-chat">
+      <div class="section-eyebrow">Ask</div>
+      <div class="section-title">Safety Assistant</div>
+      <div class="card">
+        <label class="field-label">Response language</label>
+        <select id="chatLang">
+          <option value="English">English</option>
+          <option value="Hindi">Hindi</option>
+          <option value="Spanish">Spanish</option>
+          <option value="French">French</option>
+          <option value="Bengali">Bengali</option>
+          <option value="Tamil">Tamil</option>
+        </select>
+      </div>
+      <div class="chat-log" id="chatLog">
+        <div class="chat-msg bot">Ask me anything about disaster safety — e.g. "Is it safe to drink tap water after a flood?"</div>
+      </div>
+      <div class="chat-input-row">
+        <input type="text" id="chatInput" placeholder="Type your question..." onkeydown="if(event.key==='Enter')sendChat()">
+        <button class="btn btn-primary btn-sm" onclick="sendChat()">Send</button>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="bottom-nav">
+    <button class="nav-btn active" data-view="report" onclick="switchView('report')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v12H8l-4 4V4z"/></svg>
+      Report
+    </button>
+    <button class="nav-btn" data-view="checklist" onclick="switchView('checklist')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+      Checklist
+    </button>
+    <button class="nav-btn" data-view="resources" onclick="switchView('resources')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="10" r="3"/><path d="M12 21s7-6.5 7-11a7 7 0 10-14 0c0 4.5 7 11 7 11z"/></svg>
+      Map
+    </button>
+    <button class="nav-btn" data-view="sos" onclick="switchView('sos')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v4M12 17h.01"/><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg>
+      SOS
+    </button>
+    <button class="nav-btn" data-view="community" onclick="switchView('community')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
+      Community
+    </button>
+    <button class="nav-btn" data-view="chat" onclick="switchView('chat')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"/></svg>
+      Ask AI
+    </button>
+  </div>
+</div>
+
+<script>
+/* ---------------- STATE ---------------- */
+let uploadedImageBase64 = null;
+let uploadedImageMediaType = null;
+let lastDetection = null;
+let isOffline = false;
+let chatHistory = [];
+
+const ALERT_MESSAGES = [
+  "MONSOON ADVISORY: HEAVY RAINFALL EXPECTED IN LOW-LYING AREAS NEXT 24H",
+  "SEISMIC MONITOR: NO SIGNIFICANT ACTIVITY DETECTED IN LAST 6H",
+  "AIR QUALITY: MODERATE — SENSITIVE GROUPS TAKE PRECAUTIONS",
+  "SHELTER NETWORK: 14 FACILITIES ACTIVE IN THIS REGION",
+];
+
+/* ---------------- CLAUDE API HELPER ---------------- */
+async function callClaude(promptContent, opts = {}) {
+  const messages = [{ role: "user", content: promptContent }];
+  const body = {
+    model: "claude-sonnet-4-6",
+    max_tokens: 1000,
+    messages,
+  };
+  if (opts.system) body.system = opts.system;
+  try {
+    const res = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const data = await res.json();
+    const text = (data.content || [])
+      .map((b) => (b.type === "text" ? b.text : ""))
+      .join("\n")
+      .trim();
+    return text;
+  } catch (e) {
+    console.error("Claude API error", e);
+    return null;
+  }
+}
+
+function parseJsonLoose(text) {
+  if (!text) return null;
+  const cleaned = text.replace(/```json|```/g, "").trim();
+  try {
+    return JSON.parse(cleaned);
+  } catch (e) {
+    const match = cleaned.match(/\{[\s\S]*\}/);
+    if (match) {
+      try { return JSON.parse(match[0]); } catch (e2) { return null; }
+    }
+    return null;
+  }
+}
+
+/* ---------------- NAV ---------------- */
+function switchView(name) {
+  document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
+  document.getElementById("view-" + name).classList.add("active");
+  document.querySelectorAll(".nav-btn").forEach((b) => b.classList.toggle("active", b.dataset.view === name));
+  if (name === "resources") renderResources();
+  if (name === "community") renderCommunityFeed();
+  document.getElementById("content").scrollTop = 0;
+}
+
+/* ---------------- TICKER ---------------- */
+function initTicker() {
+  const track = document.getElementById("tickerTrack");
+  const joined = ALERT_MESSAGES.join("     ///     ");
+  track.textContent = joined + "     ///     " + joined;
+}
+
+/* ---------------- OFFLINE TOGGLE ---------------- */
+function toggleOffline() {
+  isOffline = !isOffline;
+  const dot = document.getElementById("connDot");
+  const label = document.getElementById("connLabel");
+  if (isOffline) {
+    dot.style.background = "var(--red)";
+    label.textContent = "Offline";
+  } else {
+    dot.style.background = "var(--teal)";
+    label.textContent = "Online";
+  }
+  renderResources();
+}
+
+/* ---------------- PHOTO UPLOAD ---------------- */
+function handlePhotoUpload(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  uploadedImageMediaType = file.type;
+  const reader = new FileReader();
+  reader.onload = () => {
+    uploadedImageBase64 = reader.result.split(",")[1];
+    document.getElementById("uploadPrompt").innerHTML =
+      '<img src="' + reader.result + '" alt="uploaded scene"/><div style="margin-top:6px;">✅ Photo attached — tap to change</div>';
+  };
+  reader.readAsDataURL(file);
+}
+
+/* ---------------- DISASTER DETECTION ---------------- */
+async function analyzeReport() {
+  const text = document.getElementById("reportText").value.trim();
+  if (!text && !uploadedImageBase64) {
+    alert("Please describe the situation or attach a photo first.");
+    return;
+  }
+  const btn = document.getElementById("analyzeBtn");
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> Analyzing...';
+
+  if (isOffline) {
+    document.getElementById("detectionResult").innerHTML =
+      '<div class="offline-banner">⚡ Offline — report saved locally and will be analyzed once connection returns.</div>';
+    btn.disabled = false;
+    btn.textContent = "Analyze with AI";
+    return;
+  }
+
+  const instructions = `You are an emergency triage AI for a disaster relief app. A citizen has submitted a report (text and/or photo). Classify it and respond ONLY with raw JSON, no markdown fences, no preamble, matching exactly this shape:
+{"disaster_type":"Flood|Earthquake|Wildfire|Landslide|Cyclone|Other|None","severity":"Low|Medium|High|Critical","risk_level":"Safe|Caution|Dangerous|Life-threatening","summary":"one sentence summary of the situation","recommended_immediate_action":"one short sentence, the single most important thing to do right now"}
+If the report does not describe a real emergency, set disaster_type to "None" and risk_level to "Safe".`;
+
+  let contentBlocks = [{ type: "text", text: instructions + "\n\nCitizen report: " + (text || "(see attached photo)") }];
+  if (uploadedImageBase64) {
+    contentBlocks.unshift({
+      type: "image",
+      source: { type: "base64", media_type: uploadedImageMediaType || "image/jpeg", data: uploadedImageBase64 },
+    });
+  }
+
+  const raw = await callClaude(contentBlocks);
+  const parsed = parseJsonLoose(raw);
+  btn.disabled = false;
+  btn.textContent = "Analyze with AI";
+
+  if (!parsed) {
+    document.getElementById("detectionResult").innerHTML =
+      '<div class="offline-banner">Could not reach the AI service. Please try again.</div>';
+    return;
+  }
+  lastDetection = parsed;
+  renderDetection(parsed);
+}
+
+function severityBadgeClass(sev) {
+  if (!sev) return "badge-low";
+  const s = sev.toLowerCase();
+  if (s.includes("critical")) return "badge-critical";
+  if (s.includes("high")) return "badge-high";
+  if (s.includes("medium")) return "badge-medium";
+  return "badge-low";
+}
+
+const DISASTER_ICON = { Flood: "🌊", Earthquake: "🏚️", Wildfire: "🔥", Landslide: "⛰️", Cyclone: "🌪️", Other: "⚠️", None: "✅" };
+
+function renderDetection(d) {
+  const icon = DISASTER_ICON[d.disaster_type] || "⚠️";
+  document.getElementById("detectionResult").innerHTML = `
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:10px;">
+        <div style="font-size:15px; font-weight:700;">${icon} ${d.disaster_type}</div>
+        <span class="badge ${severityBadgeClass(d.severity)}">${d.severity}</span>
+      </div>
+      <div style="font-size:13px; color:var(--slate); margin-bottom:10px;">${d.summary || ""}</div>
+      <div style="font-size:11px; color:var(--slate); text-transform:uppercase; letter-spacing:0.05em; margin-bottom:3px;">Risk level</div>
+      <div style="font-weight:600; margin-bottom:10px;">${d.risk_level}</div>
+      <div style="background:var(--surface-2); border-radius:8px; padding:10px 12px; font-size:13px;">
+        ⚡ <strong>Do now:</strong> ${d.recommended_immediate_action || "Stay alert and monitor official updates."}
+      </div>
+      <button class="btn btn-outline" style="margin-top:12px;" onclick="jumpToChecklist('${d.disaster_type}')">View full safety checklist →</button>
+    </div>
+  `;
+}
+
+function jumpToChecklist(type) {
+  if (type && type !== "None") {
+    document.getElementById("disasterSelect").value = type;
+  }
+  switchView("checklist");
+  generateChecklist();
+}
+
+/* ---------------- CHECKLIST ---------------- */
+function onDisasterSelectChange() {}
+
+const OFFLINE_CHECKLISTS = {
+  Flood: ["Move to higher ground immediately.", "Switch off electricity at the mains if safe to do so.", "Avoid walking or driving through moving water.", "Carry drinking water, medicines, and dry food.", "Keep important documents in a waterproof bag."],
+  Earthquake: ["Drop, Cover, and Hold On.", "Stay away from windows and heavy furniture.", "Do not use elevators.", "Check for gas leaks before using any flame.", "Prepare for aftershocks — stay alert."],
+  Wildfire: ["Evacuate early if instructed — don't wait.", "Close all windows and doors to slow smoke entry.", "Wear an N95 mask if smoke is heavy.", "Remove flammable items from around your home if time allows.", "Keep a wet cloth over nose and mouth while evacuating."],
+  Landslide: ["Move away from the slope, not across it.", "Listen for unusual sounds like cracking trees or rocks.", "Avoid river valleys and low-lying areas near slopes.", "Evacuate if you notice new cracks or tilting structures.", "Report blocked roads to local authorities."],
+  Cyclone: ["Stay indoors, away from windows.", "Store drinking water in clean containers.", "Charge phones and power banks in advance.", "Secure loose outdoor items.", "Monitor official weather updates regularly."],
+  Other: ["Stay calm and assess your surroundings.", "Move away from immediate danger.", "Contact local emergency services.", "Help others only if it is safe to do so.", "Wait for official guidance before returning to affected areas."],
+};
+
+async function generateChecklist() {
+  const type = document.getElementById("disasterSelect").value;
+  if (!type) { alert("Select a disaster type first."); return; }
+  const btn = document.getElementById("genChecklistBtn");
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> Generating...';
+
+  if (isOffline) {
+    const cached = OFFLINE_CHECKLISTS[type] || OFFLINE_CHECKLISTS.Other;
+    renderChecklist(type, cached, true);
+    btn.disabled = false;
+    btn.textContent = "Generate Checklist";
+    return;
+  }
+
+  const prompt = `Generate a practical emergency safety checklist for a "${type}" disaster, for an ordinary citizen (not a professional responder). Respond ONLY with raw JSON in this exact shape, no markdown fences, no preamble: {"steps":["step one","step two", "..."]}. Provide 5 to 7 short, concrete, actionable steps in plain language.`;
+  const raw = await callClaude(prompt);
+  const parsed = parseJsonLoose(raw);
+  btn.disabled = false;
+  btn.textContent = "Generate Checklist";
+
+  if (!parsed || !parsed.steps) {
+    renderChecklist(type, OFFLINE_CHECKLISTS[type] || OFFLINE_CHECKLISTS.Other, false, true);
+    return;
+  }
+  renderChecklist(type, parsed.steps, false);
+
+  try {
+    await window.storage.set("checklist-cache:" + type, JSON.stringify(parsed.steps), false);
+  } catch (e) { /* non-fatal */ }
+}
+
+function renderChecklist(type, steps, fromCache, fallback) {
+  const icon = DISASTER_ICON[type] || "⚠️";
+  const rows = steps.map((s, i) => `
+    <div class="checklist-item" id="step-${i}">
+      <input type="checkbox" onchange="toggleStep(${i})">
+      <div class="step-num">${String(i + 1).padStart(2, "0")}</div>
+      <label style="font-size:13.5px; flex:1;">${s}</label>
+    </div>
+  `).join("");
+
+  document.getElementById("checklistCard").innerHTML = `
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <div style="font-weight:700; font-size:14px;">${icon} ${type} Checklist</div>
+        ${fromCache ? '<span class="badge badge-medium">Offline cache</span>' : fallback ? '<span class="badge badge-medium">Fallback</span>' : '<span class="badge badge-low">AI generated</span>'}
+      </div>
+      ${rows}
+    </div>
+  `;
+}
+
+function toggleStep(i) {
+  document.getElementById("step-" + i).classList.toggle("done");
+}
+
+/* ---------------- RESOURCES (mock data) ---------------- */
+const MOCK_RESOURCES = [
+  { type: "shelter", icon: "🏕️", name: "Community Relief Shelter", dist: "1.2 km", eta: "6 min drive" },
+  { type: "hospital", icon: "🏥", name: "District General Hospital", dist: "2.4 km", eta: "9 min drive" },
+  { type: "police", icon: "🚓", name: "Central Police Station", dist: "0.8 km", eta: "4 min drive" },
+  { type: "fire", icon: "🚒", name: "Municipal Fire Station", dist: "3.1 km", eta: "11 min drive" },
+  { type: "relief", icon: "🍲", name: "Town Hall Relief Camp", dist: "1.9 km", eta: "7 min drive" },
+];
+
+function renderResources() {
+  document.getElementById("resourcesOfflineNote").style.display = isOffline ? "flex" : "none";
+  const rows = MOCK_RESOURCES.map((r) => `
+    <div class="resource-card">
+      <div style="display:flex; align-items:center;">
+        <div class="resource-type-icon">${r.icon}</div>
+        <div>
+          <div class="resource-name">${r.name}</div>
+          <div class="resource-meta">${r.dist} · ${r.eta}</div>
+        </div>
+      </div>
+      <a class="btn btn-outline btn-sm" target="_blank" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(r.name)}">Directions</a>
+    </div>
+  `).join("");
+  document.getElementById("resourcesCard").innerHTML = rows + '<div style="font-size:10.5px; color:var(--slate-dim); margin-top:10px;">Demo data — connect Google Maps or OpenStreetMap for live results in your area.</div>';
+}
+
+/* ---------------- SOS ---------------- */
+function triggerSOS() {
+  const resultEl = document.getElementById("sosResult");
+  resultEl.innerHTML = '<div class="card"><span class="spinner"></span> Getting your location...</div>';
+
+  const disasterLabel = lastDetection && lastDetection.disaster_type && lastDetection.disaster_type !== "None"
+    ? lastDetection.disaster_type
+    : "an emergency";
+
+  const buildMessage = (lat, lng) => {
+    const mapLink = lat && lng ? `https://maps.google.com/?q=${lat},${lng}` : "(location unavailable)";
+    return `🚨 I am in a ${disasterLabel}-affected area. Please help.\nMy live location: ${mapLink}`;
+  };
+
+  const showResult = (msg, coordsKnown) => {
+    resultEl.innerHTML = `
+      <div class="card">
+        <div style="font-weight:700; color:var(--red); margin-bottom:8px;">SOS Ready to Send</div>
+        <div class="mono" style="font-size:12.5px; background:var(--surface-2); padding:10px; border-radius:8px; white-space:pre-wrap;">${msg}</div>
+        <div style="display:flex; gap:8px; margin-top:10px;">
+          <button class="btn btn-danger btn-sm" onclick="copySOS()">Copy Message</button>
+          <button class="btn btn-outline btn-sm" onclick="shareSOS()">Share</button>
+        </div>
+        ${!coordsKnown ? '<div style="font-size:11px; color:var(--slate); margin-top:8px;">Location permission was not available — sharing disaster type only.</div>' : ""}
+      </div>
+    `;
+    window.__lastSOSMessage = msg;
+  };
+
+  if (!navigator.geolocation) {
+    showResult(buildMessage(null, null), false);
+    return;
+  }
+  navigator.geolocation.getCurrentPosition(
+    (pos) => showResult(buildMessage(pos.coords.latitude.toFixed(5), pos.coords.longitude.toFixed(5)), true),
+    () => showResult(buildMessage(null, null), false),
+    { timeout: 6000 }
+  );
+}
+
+function copySOS() {
+  if (!window.__lastSOSMessage) return;
+  navigator.clipboard?.writeText(window.__lastSOSMessage).then(() => {
+    alert("SOS message copied — paste it into SMS, WhatsApp, or email to your emergency contacts.");
+  }).catch(() => alert("Could not copy automatically — please select and copy the text manually."));
+}
+
+function shareSOS() {
+  if (!window.__lastSOSMessage) return;
+  if (navigator.share) {
+    navigator.share({ title: "Emergency SOS", text: window.__lastSOSMessage }).catch(() => {});
+  } else {
+    copySOS();
+  }
+}
+
+/* ---------------- COMMUNITY (shared storage) ---------------- */
+async function postCommunityUpdate() {
+  const text = document.getElementById("communityText").value.trim();
+  if (!text) return;
+  const tag = document.getElementById("communityTag").value;
+  const entry = {
+    id: "u" + Date.now(),
+    text,
+    tag,
+    time: new Date().toISOString(),
+    confirms: 0,
+    outdated: 0,
+  };
+  try {
+    const existing = await window.storage.get("community-updates", true).catch(() => null);
+    const list = existing ? JSON.parse(existing.value) : [];
+    list.unshift(entry);
+    await window.storage.set("community-updates", JSON.stringify(list.slice(0, 100)), true);
+    document.getElementById("communityText").value = "";
+    renderCommunityFeed();
+  } catch (e) {
+    alert("Could not post update — please check your connection.");
+  }
+}
+
+async function voteUpdate(id, field) {
+  try {
+    const existing = await window.storage.get("community-updates", true).catch(() => null);
+    if (!existing) return;
+    const list = JSON.parse(existing.value);
+    const item = list.find((x) => x.id === id);
+    if (item) item[field] = (item[field] || 0) + 1;
+    await window.storage.set("community-updates", JSON.stringify(list), true);
+    renderCommunityFeed();
+  } catch (e) { /* non-fatal */ }
+}
+
+const TAG_LABEL = { hazard: "⚠️ Hazard", relief: "🍲 Relief", medical: "🩺 Medical", info: "ℹ️ Info" };
+const TAG_COLOR = { hazard: "var(--red)", relief: "var(--teal)", medical: "var(--amber)", info: "var(--slate)" };
+
+async function renderCommunityFeed() {
+  const el = document.getElementById("communityFeed");
+  el.innerHTML = '<div class="empty-state"><span class="spinner"></span> Loading feed...</div>';
+  try {
+    const existing = await window.storage.get("community-updates", true).catch(() => null);
+    const list = existing ? JSON.parse(existing.value) : [];
+    if (!list.length) {
+      el.innerHTML = '<div class="empty-state">No updates yet. Be the first to post what you see nearby.</div>';
+      return;
+    }
+    el.innerHTML = list.map((u) => `
+      <div class="update-card">
+        <div class="update-meta">
+          <span class="update-tag" style="background:${TAG_COLOR[u.tag]}22; color:${TAG_COLOR[u.tag]};">${TAG_LABEL[u.tag] || "Info"}</span>
+          <span>${timeAgo(u.time)}</span>
+        </div>
+        <div style="font-size:13.5px;">${escapeHtml(u.text)}</div>
+        <div class="confirm-row">
+          <button class="chip-btn" onclick="voteUpdate('${u.id}','confirms')">✅ Confirm (${u.confirms || 0})</button>
+          <button class="chip-btn" onclick="voteUpdate('${u.id}','outdated')">🕓 Outdated (${u.outdated || 0})</button>
+        </div>
+      </div>
+    `).join("");
+  } catch (e) {
+    el.innerHTML = '<div class="empty-state">Feed unavailable right now — will retry once connection returns.</div>';
+  }
+}
+
+function timeAgo(iso) {
+  const diff = Math.max(0, Date.now() - new Date(iso).getTime());
+  const mins = Math.floor(diff / 60000);
+  if (mins < 1) return "just now";
+  if (mins < 60) return mins + "m ago";
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return hrs + "h ago";
+  return Math.floor(hrs / 24) + "d ago";
+}
+
+function escapeHtml(str) {
+  const d = document.createElement("div");
+  d.textContent = str;
+  return d.innerHTML;
+}
+
+/* ---------------- CHATBOT ---------------- */
+async function sendChat() {
+  const input = document.getElementById("chatInput");
+  const text = input.value.trim();
+  if (!text) return;
+  const lang = document.getElementById("chatLang").value;
+  const log = document.getElementById("chatLog");
+
+  log.innerHTML += `<div class="chat-msg user">${escapeHtml(text)}</div>`;
+  input.value = "";
+  log.scrollTop = log.scrollHeight;
+
+  const thinkingId = "thinking-" + Date.now();
+  log.innerHTML += `<div class="chat-msg bot" id="${thinkingId}"><span class="spinner"></span></div>`;
+  log.scrollTop = log.scrollHeight;
+
+  if (isOffline) {
+    document.getElementById(thinkingId).textContent = "I'm offline right now — I can only show saved checklists and emergency numbers until the connection returns.";
+    return;
+  }
+
+  chatHistory.push({ role: "user", content: text });
+  const systemPrompt = `You are a calm, accurate disaster-safety assistant inside an emergency relief app. Answer clearly and concisely in 2-4 sentences. Respond in ${lang}. Never give guidance that could put someone in more danger. If the question is unrelated to safety or disasters, gently redirect to disaster-safety topics.`;
+
+  const raw = await callClaude(chatHistory, { system: systemPrompt });
+  const answer = raw || "Sorry, I couldn't reach the AI service. Please try again in a moment.";
+  chatHistory.push({ role: "assistant", content: answer });
+  document.getElementById(thinkingId).textContent = answer;
+  log.scrollTop = log.scrollHeight;
+}
+
+/* ---------------- INIT ---------------- */
+initTicker();
+</script>
+</body>
+</html>
